@@ -1,14 +1,24 @@
 docker-compose up --build -d
 
-https://www.mediawiki.org/wiki/Extension:WikiEditor
-https://www.mediawiki.org/wiki/VisualEditor
-Dans installation par defaut
+Change to allow stat access to everybody 
+- on file fuseki-run/shiro.ini: 
+/$/server  = anon
+/$/ping    = anon
+/$/metrics = anon
+to
+/$/server  = anon
+/$/ping    = anon
+/$/metrics = anon
+/$/stats   = anon
+/$/stats/* = anon
 
-https://www.mediawiki.org/wiki/Extension:Page_Forms
-Création répertoire extensions/PageForms
-récupération zip https://github.com/wikimedia/mediawiki-extensions-PageForms/archive/6.0.1.zip
-copier contenu dans extensions/PageForms
-ajouter wfLoadExtension( 'PageForms' ); dans LocalSettings.php
+- than restart fuseki container 
+
+
+
+
+
+
 
 https://www.mediawiki.org/wiki/Extension:SPARQL
 COMPOSER=composer.local.json composer require --no-update professional-wiki/sparql:~1.0
@@ -46,16 +56,6 @@ lancer les deux requetes
 php maintenance/run.php /var/www/html/extensions/SemanticMediaWiki/maintenance/setupStore.php
 php maintenance/run.php /var/www/html/extensions/SemanticMediaWiki/maintenance/rebuildData.php
 
-fuseki shiro.ini: change 
-/$/server  = anon
-/$/ping    = anon
-/$/metrics = anon
-to
-/$/server  = anon
-/$/ping    = anon
-/$/metrics = anon
-/$/stats   = anon
-/$/stats/* = anon
 
 
 

@@ -1,21 +1,4 @@
 <?php
-/**
- * Script d'installation de MediaWiki avec extensions
- * Interface web interactive
- * 
- * BIBLIOTHÈQUES PHP REQUISES:
- * - php-curl (pour télécharger les fichiers)
- * - php-zip (pour extraire les archives .zip)
- * - php-mbstring (pour MediaWiki)
- * - php-xml (pour MediaWiki)
- * 
- * OUTILS SYSTÈME REQUIS:
- * - tar (pour extraire .tar.gz)
- * - unzip (pour extraire .zip)
- * - curl (commande système)
- * - composer (optionnel, pour les dépendances)
- */
-
 set_time_limit(600);
 ini_set('display_errors', 1);
 error_reporting(E_ALL);
@@ -26,7 +9,7 @@ define('PAGEFORMS_VERSION', '6.0.1');
 define('BASE_DIR', '/var/www/html');
 define('TMP_DIR', '/tmp/mediawiki_install');
 
-// Gestion de l'action AJAX
+// Manage AJAX action
 if (isset($_POST['action'])) {
     header('Content-Type: application/json; charset=utf-8');
     
@@ -90,7 +73,7 @@ if (isset($_POST['action'])) {
                 $result['success'] = true;
                 break;
             default:
-                $result['message'] = "Action inconnue: $action";
+                $result['message'] = "Unknown action: $action";
         }
     } catch (Exception $e) {
         $result['message'] = $e->getMessage();
@@ -107,20 +90,20 @@ function logMessage($message) {
 }
 
 function executeCommand($command, &$output = null, &$returnCode = null) {
-    logMessage("Exécution: $command");
+    logMessage("Execution: $command");
     exec($command . " 2>&1", $output, $returnCode);
     
     if ($returnCode !== 0) {
-        logMessage("ERREUR: La commande a échoué avec le code $returnCode");
-        logMessage("Sortie: " . implode("\n", $output));
-        throw new Exception("Commande échouée: $command");
+        logMessage("ERROR: command failed with code $returnCode");
+        logMessage("output: " . implode("\n", $output));
+        throw new Exception("Command failed: $command");
     }
     
     return true;
 }
 
 function checkDependencies() {
-    logMessage("Vérification des dépendances...");
+    logMessage("Dependencyverification...");
     
     $missing = [];
     
@@ -136,47 +119,47 @@ function checkDependencies() {
         $output = [];
         exec("which $cmd 2>&1", $output, $returnCode);
         if ($returnCode !== 0) {
-            $missing[] = "Commande système: $cmd";
+            $missing[] = "System command: $cmd";
         }
     }
     
     if (!empty($missing)) {
-        logMessage("ERREUR: Dépendances manquantes:");
+        logMessage("ERROR: Dependency missing:");
         foreach ($missing as $dep) {
             logMessage("  - $dep");
         }
-        throw new Exception("Dépendances manquantes");
+        throw new Exception("Dependency missing");
     }
     
-    logMessage("✓ Toutes les dépendances sont présentes");
+    logMessage("✓ All dependancies are present");
 }
 
 function checkPermissions() {
-    logMessage("Vérification des permissions...");
+    logMessage("Permission verification...");
     
     if (!is_writable(BASE_DIR)) {
-        throw new Exception("Le répertoire " . BASE_DIR . " n'est pas accessible en écriture");
+        throw new Exception("Folder " . BASE_DIR . " in not accessible for writing");
     }
     
     if (!is_writable('/tmp')) {
-        throw new Exception("Le répertoire /tmp n'est pas accessible en écriture");
+        throw new Exception("Folder /tmp in not accessible for writing");
     }
     
     logMessage("✓ Permissions OK");
 }
 
 function createTmpDir() {
-    logMessage("Création du répertoire temporaire...");
+    logMessage("Creation of temporary folder...");
     
     if (!file_exists(TMP_DIR)) {
         mkdir(TMP_DIR, 0755, true);
     }
     
-    logMessage("✓ Répertoire temporaire créé: " . TMP_DIR);
+    logMessage("✓ Temporary folder created: " . TMP_DIR);
 }
 
 function downloadMediaWiki() {
-    logMessage("Téléchargement de MediaWiki " . MEDIAWIKI_VERSION . "...");
+    logMessage("Download of MediaWiki " . MEDIAWIKI_VERSION . "...");
     
     $url = "https://releases.wikimedia.org/mediawiki/1.44/mediawiki-" . MEDIAWIKI_VERSION . ".tar.gz";
     $destination = TMP_DIR . "/mediawiki.tar.gz";
@@ -185,12 +168,12 @@ function downloadMediaWiki() {
     
     executeCommand($command);
     
-    logMessage("✓ MediaWiki téléchargé: " . $destination);
+    logMessage("✓ MediaWiki downloaded: " . $destination);
     return $destination;
 }
 
 function extractMediaWiki($tarFile) {
-    logMessage("Extraction de MediaWiki dans " . BASE_DIR . "...");
+    logMessage("Extraction of MediaWiki in " . BASE_DIR . "...");
     
     $tmpExtract = TMP_DIR . "/mediawiki_extract";
     if (!file_exists($tmpExtract)) {
@@ -203,17 +186,17 @@ function extractMediaWiki($tarFile) {
     $extractedDir = $tmpExtract . "/mediawiki-" . MEDIAWIKI_VERSION;
     
     if (!is_dir($extractedDir)) {
-        throw new Exception("Le répertoire $extractedDir n'existe pas après extraction");
+        throw new Exception("Folder $extractedDir doesn't existe after extraction");
     }
     
     $command = "cp -r " . escapeshellarg($extractedDir) . "/* " . escapeshellarg(BASE_DIR) . "/";
     executeCommand($command);
     
-    logMessage("✓ MediaWiki extrait vers " . BASE_DIR);
+    logMessage("✓ MediaWiki extract to " . BASE_DIR);
 }
 
 function downloadPageForms() {
-    logMessage("Téléchargement de PageForms " . PAGEFORMS_VERSION . "...");
+    logMessage("Download of PageForms " . PAGEFORMS_VERSION . "...");
     
     $url = "https://github.com/wikimedia/mediawiki-extensions-PageForms/archive/" . PAGEFORMS_VERSION . ".zip";
     $destination = TMP_DIR . "/pageforms.zip";
@@ -221,18 +204,18 @@ function downloadPageForms() {
     $command = "curl -L -o " . escapeshellarg($destination) . " " . escapeshellarg($url);
     executeCommand($command);
     
-    logMessage("✓ PageForms téléchargé: " . $destination);
+    logMessage("✓ PageForms donwloaded: " . $destination);
     return $destination;
 }
 
 function installPageForms($zipFile) {
-    logMessage("Installation de PageForms...");
+    logMessage("Installation of PageForms...");
     
     $extensionDir = BASE_DIR . "/extensions/PageForms";
     
     if (!file_exists($extensionDir)) {
         mkdir($extensionDir, 0755, true);
-        logMessage("✓ Répertoire PageForms créé");
+        logMessage("✓ Folder PageForms creacted");
     }
     
     $tmpExtract = TMP_DIR . "/pageforms_extract";
@@ -247,17 +230,17 @@ function installPageForms($zipFile) {
     $command = "cp -r " . escapeshellarg($extractedDir) . "/* " . escapeshellarg($extensionDir) . "/";
     executeCommand($command);
     
-    logMessage("✓ PageForms installé dans " . $extensionDir);
+    logMessage("✓ PageForms installed in " . $extensionDir);
 }
 
 function installComposerDependencies() {
-    logMessage("Installation des dépendances Composer...");
+    logMessage("Installation of Composer dependancies...");
     
     $output = [];
     exec("which composer 2>&1", $output, $returnCode);
     
     if ($returnCode !== 0) {
-        logMessage("AVERTISSEMENT: Composer n'est pas installé. Étape ignorée.");
+        logMessage("ERROR: Composer not install.");
         return;
     }
     
@@ -276,62 +259,60 @@ function installComposerDependencies() {
     $composerCmd = "cd " . escapeshellarg(BASE_DIR) . " && composer update";
     executeCommand($composerCmd, $output);    
 
-    logMessage("✓ Dépendances Composer installées");
+    logMessage("✓ Composer dependancies installed");
 }
 
 function runDatabaseInstallation() {
-    logMessage("Création de la base et de l'utilisateur admin...");
+    logMessage("Creation of database and admin user...");
     
     $installScript = BASE_DIR . "/maintenance/install.php";
     $command = 'cd ' . escapeshellarg(BASE_DIR) . ' && php ' . escapeshellarg($installScript) . 
                ' --dbname=smw_database --dbserver="postgres" --dbuser=smw_user --dbpass=smw_password' .
                ' --dbtype=postgres --lang=en --pass=mdpAdmin12 "Wiki Local" "AdminUser"';
     
-    logMessage("Cela peut prendre quelques minutes...");
     executeCommand($command);
     
-    logMessage("✓ Base de données installée avec succès");
+    logMessage("✓ Database installed");
 }
 
 function runLocalSettingsCopy() {
-    logMessage("Copie du fichier LocalSettings.ref.php...");
+    logMessage("Copy of LocalSettings.ref.php...");
 
     $command = "cd " . escapeshellarg(BASE_DIR) . " && cp LocalSettings.ref.php LocalSettings.php";
     executeCommand($command);
 
-    logMessage("✓ Fichier copié");
+    logMessage("✓ File copied");
 }
 
 function runMaintenanceUpdate() {
-    logMessage("Lancement du script de mise à jour de la base de données...");
+    logMessage("Update database script...");
     
     $localSettingsPath = BASE_DIR . "/LocalSettings.php";
     
     if (!file_exists($localSettingsPath)) {
-        throw new Exception("LocalSettings.php n'existe pas");
+        throw new Exception("LocalSettings.php not exist");
     }
     
     $updateScript = BASE_DIR . "/maintenance/update.php";
     
     if (!file_exists($updateScript)) {
-        throw new Exception("Le script update.php n'existe pas");
+        throw new Exception("Script update.php not exist");
     }
     
     $command = "cd " . escapeshellarg(BASE_DIR) . " && php " . escapeshellarg($updateScript) . " --quick";
     
-    logMessage("Cela peut prendre quelques minutes...");
     executeCommand($command);
     
-    logMessage("✓ Base de données mise à jour avec succès");
+    logMessage("✓ Database updated");
 }
 
 function cleanup() {
-    logMessage("Nettoyage des fichiers temporaires...");
+    logMessage("Cleanup of temporary files...");
     
     $command = "rm -rf " . escapeshellarg(TMP_DIR);
     executeCommand($command);
     
-    logMessage("✓ Nettoyage terminé");
+    logMessage("✓ Cleanup done");
 }
 
 ?>
@@ -577,13 +558,13 @@ function cleanup() {
 <body>
     <div class="container">
         <div class="header">
-            <h1>🚀 Installation MediaWiki</h1>
-            <p>Version <?php echo MEDIAWIKI_VERSION; ?> avec PageForms <?php echo PAGEFORMS_VERSION; ?></p>
+            <h1>🚀 MediaWiki dev environment installation </h1>
+            <p>Version <?php echo MEDIAWIKI_VERSION; ?> with PageForms <?php echo PAGEFORMS_VERSION; ?></p>
         </div>
         
         <div class="content">
             <div class="bulk-actions">
-                <button class="bulk-button" onclick="runAllSteps()">▶ Exécuter toutes les étapes</button>
+                <button class="bulk-button" onclick="runAllSteps()">▶ Execute all steps</button>
             </div>
             
             <div class="step" id="step-1">
@@ -591,11 +572,11 @@ function cleanup() {
                     <div class="step-info">
                         <span class="step-number">1</span>
                         <div style="display: inline-block; vertical-align: top;">
-                            <div class="step-title">Vérifier les dépendances</div>
-                            <div class="step-description">Vérifie que toutes les extensions PHP et commandes système sont installées</div>
+                            <div class="step-title">Verify dependancies</div>
+                            <div class="step-description">Verify that all PHP extensions and system command are installed</div>
                         </div>
                     </div>
-                    <button class="step-button" onclick="executeStep('checkDependencies', 1)">Vérifier</button>
+                    <button class="step-button" onclick="executeStep('checkDependencies', 1)">Verify</button>
                 </div>
                 <div class="step-result" id="result-1"></div>
             </div>
@@ -605,11 +586,11 @@ function cleanup() {
                     <div class="step-info">
                         <span class="step-number">2</span>
                         <div style="display: inline-block; vertical-align: top;">
-                            <div class="step-title">Vérifier les permissions</div>
-                            <div class="step-description">Vérifie les permissions d'écriture sur les répertoires nécessaires</div>
+                            <div class="step-title">Verify permissions</div>
+                            <div class="step-description">Verify writing permissions on folder</div>
                         </div>
                     </div>
-                    <button class="step-button" onclick="executeStep('checkPermissions', 2)">Vérifier</button>
+                    <button class="step-button" onclick="executeStep('checkPermissions', 2)">Verify</button>
                 </div>
                 <div class="step-result" id="result-2"></div>
             </div>
@@ -619,11 +600,11 @@ function cleanup() {
                     <div class="step-info">
                         <span class="step-number">3</span>
                         <div style="display: inline-block; vertical-align: top;">
-                            <div class="step-title">Créer le répertoire temporaire</div>
-                            <div class="step-description">Crée <?php echo TMP_DIR; ?> pour les téléchargements</div>
+                            <div class="step-title">Create temporary folder</div>
+                            <div class="step-description">Create <?php echo TMP_DIR; ?> for donwload</div>
                         </div>
                     </div>
-                    <button class="step-button" onclick="executeStep('createTmpDir', 3)">Créer</button>
+                    <button class="step-button" onclick="executeStep('createTmpDir', 3)">Create</button>
                 </div>
                 <div class="step-result" id="result-3"></div>
             </div>
@@ -633,11 +614,11 @@ function cleanup() {
                     <div class="step-info">
                         <span class="step-number">4</span>
                         <div style="display: inline-block; vertical-align: top;">
-                            <div class="step-title">Télécharger MediaWiki</div>
-                            <div class="step-description">Télécharge l'archive MediaWiki depuis wikimedia.org</div>
+                            <div class="step-title">Download MediaWiki</div>
+                            <div class="step-description">Download of MediaWiki archive from wikimedia.org</div>
                         </div>
                     </div>
-                    <button class="step-button" onclick="executeStep('downloadMediaWiki', 4)">Télécharger</button>
+                    <button class="step-button" onclick="executeStep('downloadMediaWiki', 4)">Download</button>
                 </div>
                 <div class="step-result" id="result-4"></div>
             </div>
@@ -647,11 +628,11 @@ function cleanup() {
                     <div class="step-info">
                         <span class="step-number">5</span>
                         <div style="display: inline-block; vertical-align: top;">
-                            <div class="step-title">Extraire MediaWiki</div>
-                            <div class="step-description">Extrait les fichiers MediaWiki dans <?php echo BASE_DIR; ?></div>
+                            <div class="step-title">Extract MediaWiki</div>
+                            <div class="step-description">Extract MediaWiki files in <?php echo BASE_DIR; ?></div>
                         </div>
                     </div>
-                    <button class="step-button" onclick="executeStep('extractMediaWiki', 5)">Extraire</button>
+                    <button class="step-button" onclick="executeStep('extractMediaWiki', 5)">Extract</button>
                 </div>
                 <div class="step-result" id="result-5"></div>
             </div>
@@ -661,11 +642,11 @@ function cleanup() {
                     <div class="step-info">
                         <span class="step-number">6</span>
                         <div style="display: inline-block; vertical-align: top;">
-                            <div class="step-title">Télécharger PageForms</div>
-                            <div class="step-description">Télécharge l'extension PageForms depuis GitHub</div>
+                            <div class="step-title">Downlaod PageForms</div>
+                            <div class="step-description">Downlaod PageForms extension from GitHub</div>
                         </div>
                     </div>
-                    <button class="step-button" onclick="executeStep('downloadPageForms', 6)">Télécharger</button>
+                    <button class="step-button" onclick="executeStep('downloadPageForms', 6)">Downlaod</button>
                 </div>
                 <div class="step-result" id="result-6"></div>
             </div>
@@ -675,11 +656,11 @@ function cleanup() {
                     <div class="step-info">
                         <span class="step-number">7</span>
                         <div style="display: inline-block; vertical-align: top;">
-                            <div class="step-title">Installer PageForms</div>
-                            <div class="step-description">Extrait et installe l'extension PageForms</div>
+                            <div class="step-title">Install PageForms</div>
+                            <div class="step-description">Extract and install PageForms extension</div>
                         </div>
                     </div>
-                    <button class="step-button" onclick="executeStep('installPageForms', 7)">Installer</button>
+                    <button class="step-button" onclick="executeStep('installPageForms', 7)">Install</button>
                 </div>
                 <div class="step-result" id="result-7"></div>
             </div>
@@ -689,11 +670,11 @@ function cleanup() {
                     <div class="step-info">
                         <span class="step-number">8</span>
                         <div style="display: inline-block; vertical-align: top;">
-                            <div class="step-title">Installer les dépendances Composer</div>
-                            <div class="step-description">Installe les dépendances PHP via Composer (optionnel)</div>
+                            <div class="step-title">Install Composer dependancies</div>
+                            <div class="step-description">Install PHP dependancies with Composer</div>
                         </div>
                     </div>
-                    <button class="step-button" onclick="executeStep('installComposer', 8)">Installer</button>
+                    <button class="step-button" onclick="executeStep('installComposer', 8)">Install</button>
                 </div>
                 <div class="step-result" id="result-8"></div>
             </div>
@@ -703,11 +684,11 @@ function cleanup() {
                     <div class="step-info">
                         <span class="step-number">9</span>
                         <div style="display: inline-block; vertical-align: top;">
-                            <div class="step-title">Installer la base de données</div>
-                            <div class="step-description">Crée la base de données et l'utilisateur admin</div>
+                            <div class="step-title">Install database</div>
+                            <div class="step-description">Creation of database and admin user</div>
                         </div>
                     </div>
-                    <button class="step-button" onclick="executeStep('runDatabaseInstallation', 9)">Installer</button>
+                    <button class="step-button" onclick="executeStep('runDatabaseInstallation', 9)">Install</button>
                 </div>
                 <div class="step-result" id="result-9"></div>
             </div>
@@ -717,11 +698,11 @@ function cleanup() {
                     <div class="step-info">
                         <span class="step-number">10</span>
                         <div style="display: inline-block; vertical-align: top;">
-                            <div class="step-title">Copier fichier LocalSettings.php</div>
-                            <div class="step-description">Copie le fichier LocalSettings.ref.php en LocalSettings.php</div>
+                            <div class="step-title">Copy file LocalSettings.php</div>
+                            <div class="step-description">Copy file LocalSettings.ref.php to LocalSettings.php</div>
                         </div>
                     </div>
-                    <button class="step-button" onclick="executeStep('runLocalSettingsCopy', 10)">Mettre à jour</button>
+                    <button class="step-button" onclick="executeStep('runLocalSettingsCopy', 10)">Copy</button>
                 </div>
                 <div class="step-result" id="result-10"></div>
             </div>
@@ -731,11 +712,11 @@ function cleanup() {
                     <div class="step-info">
                         <span class="step-number">11</span>
                         <div style="display: inline-block; vertical-align: top;">
-                            <div class="step-title">Mettre à jour la base de données</div>
-                            <div class="step-description">Execute le script de maintenance update.php</div>
+                            <div class="step-title">Update database</div>
+                            <div class="step-description">Launch maintenance script update.php</div>
                         </div>
                     </div>
-                    <button class="step-button" onclick="executeStep('runMaintenanceUpdate', 11)">Mettre à jour</button>
+                    <button class="step-button" onclick="executeStep('runMaintenanceUpdate', 11)">Update</button>
                 </div>
                 <div class="step-result" id="result-11"></div>
             </div>
@@ -745,11 +726,11 @@ function cleanup() {
                     <div class="step-info">
                         <span class="step-number">12</span>
                         <div style="display: inline-block; vertical-align: top;">
-                            <div class="step-title">Nettoyer les fichiers temporaires</div>
-                            <div class="step-description">Supprime le répertoire temporaire et les archives téléchargées</div>
+                            <div class="step-title">Clean temporary files</div>
+                            <div class="step-description">Remove temporaty folder and downloaded archives</div>
                         </div>
                     </div>
-                    <button class="step-button" onclick="executeStep('cleanup', 12)">Nettoyer</button>
+                    <button class="step-button" onclick="executeStep('cleanup', 12)">Clean</button>
                 </div>
                 <div class="step-result" id="result-12"></div>
             </div>
@@ -757,7 +738,7 @@ function cleanup() {
         
         <div class="footer">
             MediaWiki <?php echo MEDIAWIKI_VERSION; ?> • PageForms <?php echo PAGEFORMS_VERSION; ?><br>
-            Installation dans <?php echo BASE_DIR; ?>
+            Installation in <?php echo BASE_DIR; ?>
         </div>
     </div>
     
@@ -768,7 +749,7 @@ function cleanup() {
             
             button.disabled = true;
             button.classList.add('loading');
-            button.textContent = 'En cours...';
+            button.textContent = 'In progress...';
             
             resultDiv.classList.remove('show');
             resultDiv.innerHTML = '';
@@ -785,7 +766,7 @@ function cleanup() {
                 const result = await response.json();
                 
                 const statusClass = result.success ? 'success' : 'error';
-                const statusText = result.success ? '✓ Succès' : '✗ Erreur';
+                const statusText = result.success ? '✓ Success' : '✗ Error';
                 
                 button.classList.remove('loading');
                 button.classList.add(statusClass);
@@ -807,7 +788,7 @@ function cleanup() {
                 resultDiv.innerHTML = `
                     <div class="result-content">
                         <div class="status-badge error">✗ Erreur</div>
-                        <div class="result-logs">Erreur: ${escapeHtml(error.message)}</div>
+                        <div class="result-logs">Error: ${escapeHtml(error.message)}</div>
                     </div>
                 `;
                 resultDiv.classList.add('show');

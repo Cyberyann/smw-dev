@@ -59,11 +59,6 @@ php maintenance/run.php /var/www/html/extensions/SemanticMediaWiki/maintenance/r
 
 
 
-liens Confluence
-https://confluence.akka.eu/spaces/AKRSCIMIN/pages/2475229448/SCIMIN-Knowledge+Base+-+SMW
-
-
-
 diff --git a/includes/libs/rdbms/database/DatabaseMySQL.php b/includes/libs/rdbms/database/DatabaseMySQL.php
 index 3a4cbf3..288d064 100644
 --- a/includes/libs/rdbms/database/DatabaseMySQL.php

@@ -1,0 +1,79 @@
+services:
+  fuseki:
+    build:
+      context: ./fuseki
+      dockerfile: Dockerfile
+    image: fuseki
+    ports:
+      - "3030:3030"
+    volumes:
+      - ./fuseki-run:/opt/fuseki/run
+    networks:
+      - smw-network
+    restart: unless-stopped
+
+  nginx:
+    image: nginx:alpine
+    container_name: nginx-web
+    ports:
+      - "80:80"
+    volumes:
+      - ./src:/var/www/html
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
+      - ./logs/nginx:/var/log/nginx
+    depends_on:
+      - php
+    networks:
+      - smw-network
+    restart: unless-stopped
+
+  php:
+    build:
+      context: ./php
+      dockerfile: Dockerfile
+    container_name: php-fpm
+    ports:
+      - "9003:9003"
+    volumes:
+      - ./src:/var/www/html
+      - ./logs/php:/var/log/php
+    networks:
+      - smw-network
+    restart: unless-stopped
+    environment:
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_NAME=smw_database
+      - DB_USER=smw_user
+      - DB_PASSWORD=smw_password
+
+  postgres:
+    image: postgres:18
+    container_name: postgres-db
+    environment:
+      POSTGRES_DB: smw_database
+      POSTGRES_USER: smw_user
+      POSTGRES_PASSWORD: smw_password
+    volumes:
+      - ./database:/var/lib/postgresql/18/docker
+    ports:
+      - "5432:5432"
+    networks:
+      - smw-network
+    restart: unless-stopped
+
+  adminer:
+    image: adminer:latest
+    container_name: adminer
+    ports:
+      - "8080:8080"
+    networks:
+      - smw-network
+    restart: unless-stopped
+    environment:
+      ADMINER_DEFAULT_SERVER: postgres
+      ADMINER_DESIGN: pepa-linha
+
+networks:
+  smw-network:
+    driver: bridge

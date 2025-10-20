@@ -1,0 +1,16 @@
+src.old
+src/*
+!src/.gitkeep
+!src/install_smw.php
+!src/LocalSettings.php
+
+database/*
+!database/.gitkeep
+
+fuseki-run/*
+!fuseki-run/.gitkeep
+
+logs/nginx/*
+logs/php/*
+!logs/nginx/.gitkeep
+!logs/php/.gitkeep

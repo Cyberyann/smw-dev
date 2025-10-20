@@ -1,0 +1,1 @@
+* * * * * /usr/local/bin/php /var/www/html/maintenance/runJobs.php --maxtime=3600 >> /var/log/runJobs.log 2>&1

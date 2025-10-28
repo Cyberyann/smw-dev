@@ -69,7 +69,8 @@ RUN echo "php_admin_value[error_log] = /var/log/php/php-fpm-error.log" >> /usr/l
 # Add job crontab
 RUN mkdir /etc/periodic/everymin
 COPY mediawiki_jobs /etc/periodic/everymin
-RUN echo "0       5       1       *       *       run-parts /etc/periodic/monthly" >> /var/spool/cron/crontabs/root
+RUN chmod +x /etc/periodic/everymin/mediawiki_jobs
+RUN echo "*       *       *       *       *       run-parts /etc/periodic/everymin" >> /var/spool/cron/crontabs/root
 
 EXPOSE 9000
 

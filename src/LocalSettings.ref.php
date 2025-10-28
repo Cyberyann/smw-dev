@@ -179,8 +179,8 @@ enableSemantics('smw-localhost');
 $smwgDefaultStore = 'SMW\SPARQLStore\SPARQLStore';
 $smwgSparqlRepositoryConnector = 'fuseki';
 
-$smwgSparqlEndpoint["query"] = 'http://fuseki:3030/wiki_tdb/query';
-$smwgSparqlEndpoint["update"] = 'http://fuseki:3030/wiki_tdb/update';
+$smwgSparqlEndpoint["query"] = 'http://admin:pwd_admin@fuseki:3030/wiki_tdb/query';
+$smwgSparqlEndpoint["update"] = 'http://admin:pwd_admin@fuseki:3030/wiki_tdb/update';
 $smwgSparqlEndpoint["data"] = '';
 $smwgSparqlDefaultGraph = 'http://smw-locahost';
 
